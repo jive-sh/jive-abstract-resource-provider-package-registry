@@ -24,6 +24,9 @@ wouldn't take is refused, so it can't reach another package's address. A package
 that may publish it by their own identity, with no registry token; each one read back is `validated` once it has
 published.
 
+A Jive workflow declares a named `package` and the permissions it needs. Its organization binds that name to a
+package on its own registry connector. The package's trusted publishers separately identify which CI jobs may publish it.
+
 The definition is in `src/internal/public/package-registry.ts`.
 
 ## Implementing it
