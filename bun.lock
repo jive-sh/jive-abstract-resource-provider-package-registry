@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "jive-abstract-resource-provider-package-registry",
+      "name": "jive-resource-provider-package-registry",
       "dependencies": {
         "jive-abstract-resource-provider": "0.1.1",
       },
