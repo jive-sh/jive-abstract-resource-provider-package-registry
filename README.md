@@ -1,4 +1,4 @@
-# jive-abstract-resource-provider-package-registry
+# jive-resource-provider-package-registry
 
 The Jive resource provider for package registries. It defines what every package registry looks like to Jive: its
 resource types (the organizations publishing on it and their packages), the fields each one takes and returns, the
@@ -6,9 +6,10 @@ permissions a grant can give on it, and the functions a connector exposes for it
 `jive-connector-npm`, implements it, so Jive creates a package and lets its CI workflow publish it the same way on every
 registry, and the Jive app shows the same names for these resources on every package registry connector's page.
 
-This package is a library with no sign-in and no CLI. Signing in, the gate that checks every call, and the
-`jive-connector` CLI that builds a connector belong to
-[jive-abstract-connector](https://github.com/jive-sh/jive-abstract-connector), which defines `defineProvider` and
+This package extends [`jive-abstract-resource-provider`](https://www.npmjs.com/package/jive-abstract-resource-provider),
+which defines `defineResourceProvider` and builds and validates resource provider contracts with the
+`jive-resource-provider` CLI. Signing in, the gate that checks every call, and the `jive-connector` CLI that builds a
+connector belong to [jive-abstract-connector](https://github.com/jive-sh/jive-abstract-connector), which defines
 `defineConnector`.
 
 ## Resource types
@@ -35,7 +36,7 @@ A connector lists this provider with every other provider its account offers, un
 
 ```ts
 import { defineConnector } from "jive-abstract-connector";
-import { packageRegistry } from "jive-abstract-resource-provider-package-registry";
+import { packageRegistry } from "jive-resource-provider-package-registry";
 
 export const connector = defineConnector({ providers: [packageRegistry], system });
 ```

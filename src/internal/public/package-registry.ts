@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { defineProvider, defineResourceType, isSafeId, segmentedId, type IdFormat, type ParsedId, type ProviderComponentApi } from "jive-abstract-connector";
+import { defineResourceProvider, defineResourceType, isSafeId, segmentedId, type IdFormat, type ParsedId, type ProviderComponentApi } from "jive-abstract-resource-provider";
 
 const NAME = /^[a-z0-9][a-z0-9._-]{0,213}$/;
 
@@ -34,7 +34,7 @@ const access = v.union(v.literal("public"), v.literal("restricted"));
 const publisher = v.object({ repository: v.object({ owner: v.string(), name: v.string() }), workflowFile: v.string(), environment: v.string() });
 
 /** A package registry: the organizations publishing on it and their packages. */
-export const packageRegistry = defineProvider({
+export const packageRegistry = defineResourceProvider({
   kind: "package-registry",
   resourceTypes: {
     organization: defineResourceType({

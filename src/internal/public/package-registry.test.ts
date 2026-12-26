@@ -1,4 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { Result, Schema } from "effect";
+import {
+  extractResourceProviderManifest,
+  ResourceProviderManifestSchema,
+  validateResourceProvider,
+} from "jive-abstract-resource-provider";
+import * as providerModule from "../../index";
 import { packageRegistry } from "./package-registry";
 
 const { id, createdIn, listedIn } = packageRegistry.resourceTypes.package;
@@ -26,4 +33,28 @@ test("a listing is under a scope, or under none", () => {
   expect(listedIn.read({ scope: "@acme" })).toMatchObject({ reach: "@acme" });
   expect(listedIn.read({ scope: "unscoped" })).toMatchObject({ reach: "unscoped" });
   for (const scope of ["acme", "@acme/..", "@", "*", ""]) expect(listedIn.read({ scope })).toBeNull();
+});
+
+test("extractResourceProviderManifest and validateResourceProvider accept packageRegistry", () => {
+  const extracted = extractResourceProviderManifest({
+    packageName: "jive-resource-provider-package-registry",
+    entry: providerModule,
+  });
+  expect(Result.isSuccess(extracted)).toBe(true);
+  if (Result.isFailure(extracted)) return;
+
+  expect(extracted.success.kind).toBe("package-registry");
+  expect(extracted.success.exportName).toBe("packageRegistry");
+  expect(extracted.success.resourceTypes.map((rt) => rt.name)).toEqual(["organization", "package"]);
+  expect(extracted.success.resourceTypes.map((rt) => rt.module)).toEqual(["organizations", "packages"]);
+  expect(() =>
+    Schema.decodeUnknownSync(ResourceProviderManifestSchema, { onExcessProperty: "error" })(extracted.success),
+  ).not.toThrow();
+
+  const validated = validateResourceProvider({
+    provider: packageRegistry,
+    exportName: "packageRegistry",
+    packageName: "jive-resource-provider-package-registry",
+  });
+  expect(Result.isSuccess(validated)).toBe(true);
 });
