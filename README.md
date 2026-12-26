@@ -18,7 +18,7 @@ connector belong to [jive-abstract-connector](https://github.com/jive-sh/jive-ab
 | Type | Label | Module | Is | Permissions | Setup |
 | --- | --- | --- | --- | --- | --- |
 | `organization` | Organizations | `organizations` | An organization that publishes packages under its scope | `read` (create, get, list, update, remove) | — |
-| `package` | Packages | `packages` | A package on the registry, and the CI workflows allowed to publish it | `publish` (create, get, list, setup), `administer` (update, remove) | Required `repository` (`git-host.repository`); optional `access`, `workflowFile`, `environment` |
+| `package` | Packages | `packages` | A package on the registry, and the CI workflows allowed to publish it | `publish` (create, get, list), `administer` (update, remove, setup) | Required `repository` (`git-host.repository`); optional `access`, `workflowFile`, `environment` |
 
 An organization's id is its scope without the `@` (`acme`). A package's id is its name as the registry takes a new one,
 lowercase: `@acme/site`, in the reach of its scope `@acme`, or `site`, in the reach `unscoped`. A name the registry
@@ -31,8 +31,8 @@ published.
 When an organization wires a `package-registry.package` resource to a `git-host.repository` resource and deploys, the
 organization calls `packages.setup` on the bound registry connector. The `setup` contract:
 
-- authorizes on the package resource (`authorizeOn: "resource"`) with the `publish` permission;
-- takes a required linked `repository` resource argument of type `git-host.repository` (`ResourceRefOf<"git-host", "repository">`);
+- authorizes on the package resource (`authorizeOn: "resource"`) with the `administer` permission;
+- takes a required linked `repository` resource argument of type `git-host.repository` (`ResourceRefOf<"git-host", "repository">`, with optional `system`, `parts`, and `immutableId` for the linked repository's lasting id);
 - accepts optional generic arguments: `access` (`"public" | "restricted"`), `workflowFile` (`string`), and `environment` (`string`);
 - returns `ensuredOf(package.resource)` (`ready`, `inProgress`, `personNeeded`, `passkeyApproval`, or `refused`), idempotently ensuring the package exists and registering trusted publishing for the linked repository.
 

@@ -96,7 +96,7 @@ export const packageRegistry = defineResourceProvider({
       requires: { create: "publish", get: "publish", list: "publish", update: "administer", remove: "administer" },
       setup: {
         ...SETUP_DEFAULTS,
-        requires: "publish",
+        requires: "administer",
         resourceArguments: [{ argument: "repository", provider: "git-host", resourceType: "repository", optional: false }],
         args: {
           access: v.optional(access),

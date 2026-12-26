@@ -105,7 +105,7 @@ describe("package setup contract", () => {
 
     const setup = pkg.setup.value;
     expect(setup.authorizeOn).toBe("resource");
-    expect(setup.requires).toBe("publish");
+    expect(setup.requires).toBe("administer");
     expect(setup.resourceArguments).toEqual([{ argument: "repository", provider: "git-host", resourceType: "repository", optional: false }]);
     expect(Object.keys(setup.args)).toEqual(["access", "workflowFile", "environment"]);
 
@@ -130,6 +130,7 @@ describe("package setup contract", () => {
             },
             optional: true,
           },
+          immutableId: { fieldType: { type: "string" }, optional: true },
         },
       }),
     );
@@ -137,7 +138,7 @@ describe("package setup contract", () => {
     const serialized = serializeSetup(setup);
     expect(Result.isSuccess(serialized)).toBe(true);
     if (Result.isFailure(serialized)) return;
-    expect(serialized.success.requires).toBe("publish");
+    expect(serialized.success.requires).toBe("administer");
     expect(serialized.success.authorizeAt).toEqual(Option.none());
     expect(serialized.success.resourceArguments).toEqual([{ argument: "repository", provider: "git-host", resourceType: "repository", optional: false }]);
   });
@@ -151,6 +152,11 @@ describe("package setup contract", () => {
     type SetupFnArgs = FunctionArgs<Api["packages"]["setup"]>;
     assertType<AssertEqual<SetupFnArgs["id"], string>>();
     assertType<AssertEqual<SetupFnArgs["repository"], ResourceRefOf<"git-host", "repository">>>();
+    assertType<AssertEqual<Required<SetupFnArgs["repository"]>["immutableId"], string>>();
+    assertType<AssertEqual<{ provider: "git-host"; resourceType: "repository"; id: string } extends SetupFnArgs["repository"] ? true : false, true>>();
+    assertType<
+      AssertEqual<{ provider: "git-host"; resourceType: "repository"; id: string; immutableId: string } extends SetupFnArgs["repository"] ? true : false, true>
+    >();
     assertType<AssertEqual<Required<SetupFnArgs>["access"], "public" | "restricted">>();
     assertType<AssertEqual<Required<SetupFnArgs>["workflowFile"], string>>();
     assertType<AssertEqual<Required<SetupFnArgs>["environment"], string>>();
@@ -188,7 +194,7 @@ test("extractResourceProviderManifest and validateResourceProvider serialize pac
   if (Option.isNone(maybePkgType.value.setup)) return;
 
   const serializedSetup = maybePkgType.value.setup.value;
-  expect(serializedSetup.requires).toBe("publish");
+  expect(serializedSetup.requires).toBe("administer");
   expect(serializedSetup.authorizeAt).toEqual(Option.none());
   expect(serializedSetup.resourceArguments).toEqual([{ argument: "repository", provider: "git-host", resourceType: "repository", optional: false }]);
   expect(serializedSetup.args).toEqual({
@@ -265,12 +271,13 @@ describe("what a grant on an organization or a package is checked against", () =
     expect(listedIn.write({ scope: "@other" }, { id: "@acme", reach: "@acme", parts: { scope: "@acme" } })).toEqual({ scope: "@acme" });
   });
 
-  test("each function needs its permission: only administering changes or removes a package", () => {
+  test("each function needs its permission: only administering changes, removes, or sets up a package", () => {
     expect(organization.permissions).toEqual(["read"]);
     expect(organization.requires).toEqual({ create: "read", get: "read", list: "read", update: "read", remove: "read" });
     expect(organization.operations).toEqual({});
     expect(pkg.permissions).toEqual(["publish", "administer"]);
     expect(pkg.requires).toEqual({ create: "publish", get: "publish", list: "publish", update: "administer", remove: "administer" });
+    expect(Option.map(pkg.setup, (setup) => setup.requires)).toEqual(Option.some("administer"));
     expect(pkg.operations).toEqual({});
   });
 });
