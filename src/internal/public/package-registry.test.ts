@@ -227,3 +227,50 @@ test("extractResourceProviderManifest and validateResourceProvider serialize pac
   });
   expect(Result.isSuccess(validated)).toBe(true);
 });
+
+describe("what a grant on an organization or a package is checked against", () => {
+  const acme = { id: "acme", reach: "@acme", parts: { name: "acme" } };
+
+  test("a name no organization can have is refused, in an id and in a spec", () => {
+    for (const name of ["@acme", "Acme", "acme/site", "", " ", "*", "..", ".hidden", "_x", "ac%6de", "a".repeat(215)]) {
+      expect(organization.id.parseId(name)).toEqual(Option.none());
+      expect(organization.id.fromParts({ name })).toEqual(Option.none());
+      expect(organization.createdIn.readId({ name })).toEqual(Option.none());
+    }
+  });
+
+  test("the reach of a package without a scope is no scope to write one under", () => {
+    for (const name of ["unscoped/site", "@acme/site/x"]) expect(pkg.id.parseId(name)).toEqual(Option.none());
+  });
+
+  test("a scope or a name that no package can have is refused in the parts of an id", () => {
+    for (const parts of [
+      { scope: "acme", name: "site" },
+      { scope: "@", name: "site" },
+      { scope: "", name: "site" },
+      { scope: "@acme/x", name: "site" },
+      { scope: "@acme", name: "a/b" },
+      { scope: "@acme", name: "" },
+      { scope: "unscoped", name: "@acme" },
+    ]) {
+      expect(pkg.id.fromParts(parts)).toEqual(Option.none());
+    }
+  });
+
+  test("each is created at an id of its own format, and packages are listed under the scope that was checked", () => {
+    expect(organization.createdIn.id).toBe(organization.id);
+    expect(organization.createdIn.write({ name: "other" }, acme)).toEqual({ name: "acme" });
+    expect(pkg.createdIn.id).toBe(pkg.id);
+    const listedIn = pkg.listedIn === "everything" ? expect.unreachable("packages are listed under a scope") : pkg.listedIn;
+    expect(listedIn.write({ scope: "@other" }, { id: "@acme", reach: "@acme", parts: { scope: "@acme" } })).toEqual({ scope: "@acme" });
+  });
+
+  test("each function needs its permission: only administering changes or removes a package", () => {
+    expect(organization.permissions).toEqual(["read"]);
+    expect(organization.requires).toEqual({ create: "read", get: "read", list: "read", update: "read", remove: "read" });
+    expect(organization.operations).toEqual({});
+    expect(pkg.permissions).toEqual(["publish", "administer"]);
+    expect(pkg.requires).toEqual({ create: "publish", get: "publish", list: "publish", update: "administer", remove: "administer" });
+    expect(pkg.operations).toEqual({});
+  });
+});
